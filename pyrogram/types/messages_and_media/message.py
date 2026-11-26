@@ -1953,7 +1953,7 @@ class Message(Object, Update):
             pinned=message.pinned,
             restriction_reason=types.List(
                 types.RestrictionReason._parse(reason)
-                for reason in getattr(message, "restriction_reason", [])
+                for reason in getattr(message, "restriction_reason", None) or []
             )
             or None,
             fact_check=await types.FactCheck._parse(client, message.factcheck, users),

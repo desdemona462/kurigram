@@ -55,7 +55,7 @@ class PrivacyRule(Object):
         return PrivacyRule(
             type=enums.PrivacyRuleType(type(rule)),
             users=types.List(
-                [await types.User._parse(client, users.get(i)) for i in getattr(rule, "users", [])]
+                [await types.User._parse(client, users.get(i)) for i in getattr(rule, "users", None) or []]
             )
             or None,
             chats=types.List(

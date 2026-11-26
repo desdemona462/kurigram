@@ -2,8 +2,19 @@ from io import BytesIO
 
 import pytest
 
-from pyrogram import raw
+from pyrogram import raw, types
 from pyrogram.raw.core import TLObject
+
+
+@pytest.mark.parametrize("slots", [None, [], [1, 2]])
+def test_boost_status_optional_slots(slots):
+    status = raw.types.premium.BoostsStatus(
+        level=1, current_level_boosts=1, boosts=1, boost_url="url",
+        my_boost=slots is not None, my_boost_slots=slots,
+    )
+    decoded = TLObject.read(BytesIO(status.write()))
+    assert decoded.my_boost_slots == slots
+    assert types.BoostsStatus._parse(decoded).my_boost_slots == (slots or None)
 
 
 @pytest.mark.parametrize("solution, entities", [(None, None), ("answer", [])])

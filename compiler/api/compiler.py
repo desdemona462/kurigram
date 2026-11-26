@@ -599,7 +599,7 @@ def start(format: bool = False):
                     read_types += (
                         "{} = TLObject.read(b{}) if flags{} & (1 << {}) else None\n        ".format(
                             arg_name,
-                            f", {sub_type.title()}" if sub_type in CORE_TYPES else "",
+                            f", {sub_type.title()}" if sub_type in CORE_TYPES else ", TLObject",
                             number,
                             index,
                         )
@@ -628,7 +628,7 @@ def start(format: bool = False):
 
                     read_types += "\n        "
                     read_types += "{} = TLObject.read(b{})\n        ".format(
-                        arg_name, f", {sub_type.title()}" if sub_type in CORE_TYPES else ""
+                        arg_name, f", {sub_type.title()}" if sub_type in CORE_TYPES else ", TLObject"
                     )
                 else:
                     write_types += "\n        "

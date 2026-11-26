@@ -6,6 +6,26 @@ from pyrogram import raw, types
 from pyrogram.raw.core import TLObject
 
 
+@pytest.mark.parametrize(
+    "obj, field, element_type",
+    [
+        (raw.types.InputPrivacyValueAllowUsers(users=[raw.types.InputUserSelf()]), "users", raw.types.InputUserSelf),
+        (
+            raw.functions.messages.SendReaction(
+                peer=raw.types.InputPeerSelf(), msg_id=1, reaction=[raw.types.ReactionPaid()]
+            ),
+            "reaction",
+            raw.types.ReactionPaid,
+        ),
+    ],
+)
+def test_vector_of_fieldless_objects(obj, field, element_type):
+    data = obj.write()
+    restored = TLObject.read(BytesIO(data))
+    assert isinstance(getattr(restored, field)[0], element_type)
+    assert restored.write() == data
+
+
 @pytest.mark.parametrize("slots", [None, [], [1, 2]])
 def test_boost_status_optional_slots(slots):
     status = raw.types.premium.BoostsStatus(
@@ -38,3 +58,33 @@ def test_replacing_an_absent_vector():
     assert TLObject.read(BytesIO(restored.write())).except_ids == [42]
     restored.except_ids = []
     assert restored.write()[4] & 1
+
+@pytest.mark.asyncio
+async def test_poll_update_without_results():
+    update = raw.types.UpdateMessagePoll(poll_id=1, results=raw.types.PollResults())
+    parsed = await types.Poll._parse_update(None, TLObject.read(BytesIO(update.write())))
+    assert parsed.options == []
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize("ephemeral", [False, True])
+async def test_plain_poll_description_without_entities(ephemeral):
+    from pyrogram import Client
+
+    client = Client("test", api_id=1, api_hash="0" * 32, in_memory=True)
+    peer = raw.types.PeerUser(user_id=1)
+    media = raw.types.MessageMediaPoll(
+        poll=raw.types.Poll(
+            id=1, question=raw.types.TextWithEntities(text="?", entities=[]), answers=[], hash=0
+        ),
+        results=raw.types.PollResults(),
+    )
+    fields = dict(id=1, peer_id=peer, date=1, message="Plain description", media=media)
+    if ephemeral:
+        message = raw.types.EphemeralMessage(from_id=peer, receiver_id=1, **fields)
+    else:
+        message = raw.types.Message(**fields)
+    parsed = await types.Message._parse(
+        client, TLObject.read(BytesIO(message.write())), {1: raw.types.User(id=1)}, {}, replies=0
+    )
+    assert parsed.poll.description.text == "Plain description"
